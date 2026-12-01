@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="{{ loc }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ b.name }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:wght@600&display=swap">
+<link rel="stylesheet" href="/static/landing.css">
+</head>
+<body>
+<div class="banner" role="alert">{{ ui.banner }}</div>
+<header class="top"><strong>{{ b.name }}</strong>
+  <span class="lang">{{ ui.toggle_label }}: <a href="/?lang=en" {% if loc=='en' %}class="on"{% endif %}>EN</a> | <a href="/?lang=es" {% if loc=='es' %}class="on"{% endif %}>ES</a></span></header>
+<main>
+  <h1>{{ copy.headline }}</h1>
+  <p class="sub">{{ copy.sub }}</p>
+  <ul>{% for x in copy.bullets %}<li>{{ x }}</li>{% endfor %}</ul>
+  <p class="contact">{{ b.address }} · {{ b.phone }} · {{ b.email }}</p>
+  <p class="small">{{ b.disclaimer[loc] }}</p>
+  <p class="small"><a href="/inbox">Staff inbox</a> · Embed on any page:</p>
+  <pre>&lt;script src="http://127.0.0.1:8000/static/widget.js" data-api="http://127.0.0.1:8000" async&gt;&lt;/script&gt;</pre>
+</main>
+<script src="/static/widget.js" data-api="" data-lang="{{ loc }}" async></script>
+</body>
+</html>

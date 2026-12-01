@@ -1,0 +1,15 @@
+.venv
+.env
+__pycache__/
+*.pyc
+data/app.db
+.pytest_cache
+data/exports/*
+!data/exports/.gitkeep
+!data/exports/summaries/
+data/exports/summaries/*
+!data/exports/summaries/.gitkeep
+
+# Specs internas (no se publican)
+SPEC.md
+CLAUDE.md

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="{{ loc }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ ui.widget_title }}</title>
+<link rel="stylesheet" href="/static/widget.css">
+</head>
+<body>
+<div class="banner" id="banner" role="alert">{{ ui.banner }}</div>
+<header><span id="title">{{ b.name }} · {{ ui.widget_title }}</span>
+  <span class="tg"><span id="tg-label">{{ ui.toggle_label }}</span>
+    <button type="button" data-l="en" class="lg {{ 'on' if loc=='en' }}">EN</button><button type="button" data-l="es" class="lg {{ 'on' if loc=='es' }}">ES</button></span></header>
+<section id="log" aria-live="polite"></section>
+<div id="chips"><button type="button" id="human">{{ ui.talk_human_btn }}</button></div>
+<form id="form" autocomplete="off"><input id="msg" placeholder="{{ ui.placeholder }}" maxlength="2000" required><button type="submit" id="send">{{ ui.send }}</button></form>
+<script>window.INITIAL = {{ {'loc': loc, 'name': b.name} | tojson }};</script>
+<script src="/static/widget-app.js"></script>
+</body>
+</html>

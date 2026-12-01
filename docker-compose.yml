@@ -1,0 +1,32 @@
+services:
+  app:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      DEMO_DATASET: ${DEMO_DATASET:-law}
+      DATABASE_URL: postgresql://receptionist:receptionist@db:5432/receptionist
+      SEED_ON_EMPTY: "1"
+      DEFAULT_LOCALE: ${DEFAULT_LOCALE:-en}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      BUSINESS_INBOX: ${BUSINESS_INBOX:-owner@example.invalid}
+      INBOX_PASSWORD: ${INBOX_PASSWORD:-demo-inbox}
+    volumes: ["exports:/srv/data/exports"]
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: receptionist, POSTGRES_PASSWORD: receptionist, POSTGRES_DB: receptionist}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U receptionist -d receptionist"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  pgdata:
+  exports:
