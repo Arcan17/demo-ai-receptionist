@@ -45,6 +45,12 @@ class Business:
     booking: BookingConfig = field(default_factory=BookingConfig)
     hours: dict = field(default_factory=dict)  # weekday(0=mon) -> (time, time)
     faqs: list = field(default_factory=list)
+    profile: str = ""            # "professional" (bufete, contador) o "service" (oficios, home services)
+    prefix: str = ""             # prefijo de los ids de lead (HP-xxxx)
+    advice_phrases: list = field(default_factory=list)   # frases que el bot NO responde (consejo legal, diagnostico)
+    out_of_scope: list = field(default_factory=list)     # temas fuera del alcance del negocio
+    out_of_scope_msg: dict = field(default_factory=dict)
+    landing: dict = field(default_factory=dict)          # {"en": {headline, sub, bullets}, "es": {...}}
 
 
 def _split(v: str, sep: str = "|") -> list[str]:
@@ -123,7 +129,16 @@ def parse_business(text: str) -> Business:
         keywords={"en": [k.lower() for k in _split(book.get("keywords_en", ""), ",")],
                   "es": [k.lower() for k in _split(book.get("keywords_es", ""), ",")]},
     )
+    landing = {}
+    for loc in ("en", "es"):
+        if meta.get(f"headline_{loc}"):
+            landing[loc] = {"headline": meta[f"headline_{loc}"], "sub": meta.get(f"sub_{loc}", ""),
+                            "bullets": _split(meta.get(f"bullets_{loc}", ""))}
     return Business(
+        profile=meta.get("profile", "").lower(), prefix=meta.get("prefix", "").upper(),
+        advice_phrases=[p.lower() for p in _split(meta.get("advice_phrases", ""))],
+        out_of_scope=[p.lower() for p in _split(meta.get("out_of_scope", ""))], landing=landing,
+        out_of_scope_msg={"en": meta.get("out_of_scope_en", ""), "es": meta.get("out_of_scope_es", "")},
         name=name, notice={"en": notices[0] if notices else "", "es": notices[1] if len(notices) > 1 else (notices[0] if notices else "")},
         city=meta.get("city", ""), address=meta.get("address", ""), phone=meta.get("phone", ""), email=meta.get("email", ""),
         timezone=meta.get("timezone", "America/Chicago"),

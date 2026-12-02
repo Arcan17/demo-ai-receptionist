@@ -40,7 +40,7 @@ def _block(loc: str, lead: Lead, booking: Booking | None, tz: str, transcript: l
 
 
 def build_summary(db: Session, lead: Lead, booking: Booking | None, tz: str, dataset: str) -> tuple[str, str]:
-    key = "email_subject_law" if dataset == "law" else "email_subject_home"
+    key = "email_subject_law" if dataset in {"law", "professional"} else "email_subject_home"
     subj_en = t(key, "en")
     msgs = db.scalars(select(Message).where(Message.session_key == lead.session_key).order_by(Message.id)).all()
     body = "FICTIONAL DEMO DATA — not a real lead.\n\n" + _block("en", lead, booking, tz, msgs, subj_en)

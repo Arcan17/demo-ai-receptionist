@@ -118,7 +118,7 @@ def create_app() -> FastAPI:
         loc = lang_of(request)
         b, ds = app.state.biz, app.state.dataset
         resp = templates.TemplateResponse(request, "landing.html", {
-            "b": b, "ds": ds, "loc": loc, "copy": LANDING[ds][loc], "ui": ui_strings(loc)})
+            "b": b, "ds": ds, "loc": loc, "copy": b.landing.get(loc) or (LANDING.get(ds) or LANDING["law"])[loc], "ui": ui_strings(loc)})
         resp.set_cookie("lang", loc, samesite="lax")
         return resp
 
@@ -213,7 +213,7 @@ def create_app() -> FastAPI:
         if lead is None:
             raise HTTPException(404, "Lead not found")
         booking = s.scalar(select(Booking).where(Booking.lead_id == lead.id, Booking.status == "held"))
-        row = notify_email.deliver(s, lead, booking, app.state.biz.timezone, app.state.dataset)
+        row = notify_email.deliver(s, lead, booking, app.state.biz.timezone, app.state.engine.prof)
         return {"lead_id": lead.public_id, "sent": row.sent, "path": row.path}
 
     return app

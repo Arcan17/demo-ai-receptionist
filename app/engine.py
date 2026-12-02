@@ -29,6 +29,12 @@ def _numbered(items: list[str]) -> str:
     return "\n".join(f"{i}. {x}" for i, x in enumerate(items, 1))
 
 
+def _phrases(items: list[str]) -> re.Pattern | None:
+    if not items:
+        return None
+    return re.compile(r"(?<![a-z0-9])(" + "|".join(re.escape(normalize(i)) for i in items) + r")")
+
+
 def _kw(phrase: str) -> re.Pattern:
     return re.compile(rf"(?<![a-z0-9]){re.escape(normalize(phrase))}\w*")
 
@@ -40,7 +46,10 @@ class ReceptionEngine:
         self.cal = Cal(dataset, business.hours, business.timezone, config.int_env("SLOT_MINUTES", slot_min))
         kws = business.booking.keywords["en"] + business.booking.keywords["es"]
         self.kw = [_kw(k) for k in kws]
-        self.prefix = "HP" if dataset == "law" else "BP"
+        self.prof = business.profile or ("professional" if dataset == "law" else "service")
+        self.prefix = business.prefix or ("HP" if dataset == "law" else "BP" if dataset == "homeservices" else dataset[:2].upper())
+        self.advice = _phrases(business.advice_phrases) or (ADVICE_LAW if self.prof == "professional" else ADVICE_HOME)
+        self.scope = _phrases(business.out_of_scope) or (OUT_OF_SCOPE if self.prof == "professional" and dataset == "law" else None)
 
     # ---- utilidades ----------------------------------------------------
     def _state(self, db: Session, key: str, locale: str | None) -> ConversationState:
@@ -58,10 +67,10 @@ class ReceptionEngine:
         db.add(Message(session_key=key, role=role, content=text, locale=loc))
 
     def _advice_key(self) -> str:
-        return "not_advice_law" if self.dataset == "law" else "not_advice_home"
+        return "not_advice_law" if self.prof == "professional" else "not_advice_home"
 
     def _cta_key(self) -> str:
-        return "book_cta" if self.dataset == "law" else "book_cta_home"
+        return "book_cta" if self.prof == "professional" else "book_cta_home"
 
     def _reset(self, db: Session, st: ConversationState, abandon: bool = True) -> None:
         if st.lead_id and abandon:
@@ -127,11 +136,10 @@ class ReceptionEngine:
             out["reply"] = (f"{t('greeting', loc, business=self.b.name)} {t('greeting_hint', loc)}\n\n"
                             f"{t(self._advice_key(), loc)}\n{self.b.notice[loc]}")
             return
-        if self.dataset == "law" and OUT_OF_SCOPE.search(norm):
-            out["reply"] = t("out_of_scope_law", loc)
+        if self.scope and self.scope.search(norm):
+            out["reply"] = self.b.out_of_scope_msg.get(loc) or t("out_of_scope_law", loc)
             return
-        advice = ADVICE_LAW if self.dataset == "law" else ADVICE_HOME
-        if advice.search(norm):
+        if self.advice.search(norm):
             out["reply"] = t(self._advice_key(), loc)
             return
         intent = self.b.booking.enabled and any(p.search(norm) for p in self.kw)
@@ -246,7 +254,7 @@ class ReceptionEngine:
         lead = db.get(Lead, st.lead_id)
         lead.status = "qualified"
         if self._is_message_only(st.need_type) or not self.b.booking.enabled:
-            notify_email.deliver(db, lead, None, self.b.timezone, self.dataset)
+            notify_email.deliver(db, lead, None, self.b.timezone, self.prof)
             out["reply"] = t("message_only_done", loc, id=lead.public_id)
             st.state = "done"
             return
@@ -271,7 +279,7 @@ class ReceptionEngine:
         picked.sort()
         if not picked:
             lead = db.get(Lead, st.lead_id)
-            notify_email.deliver(db, lead, None, self.b.timezone, self.dataset)
+            notify_email.deliver(db, lead, None, self.b.timezone, self.prof)
             out["reply"] = t("no_slots", loc)
             st.state = "done"
             return
@@ -286,7 +294,7 @@ class ReceptionEngine:
         offered = [datetime.fromisoformat(x) for x in (st.offered or "").split(",") if x]
         if qualify.wants_email_only(norm):
             lead = db.get(Lead, st.lead_id)
-            notify_email.deliver(db, lead, None, self.b.timezone, self.dataset)
+            notify_email.deliver(db, lead, None, self.b.timezone, self.prof)
             out["reply"] = t("emailed_only", loc, id=lead.public_id)
             st.state = "done"
             return
@@ -311,7 +319,7 @@ class ReceptionEngine:
         except SlotTaken:
             return self._offer(db, st, out, now, intro=t("slot_taken", loc))
         lead.status = "booked"
-        notify_email.deliver(db, lead, b, self.b.timezone, self.dataset)
+        notify_email.deliver(db, lead, b, self.b.timezone, self.prof)
         out["booking_id"] = b.public_id
         out["reply"] = t("booked", loc, slot=slot_label(start, self.cal.tz, loc), id=b.public_id) + "\n" + t("booked_note", loc)
         st.state, st.offered = "done", None

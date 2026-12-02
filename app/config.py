@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -29,13 +30,30 @@ def int_env(name: str, default: int) -> int:
         return default
 
 
+def data_dir() -> Path:
+    raw = env("DATA_DIR")
+    return Path(raw) if raw else BASE_DIR / "data"
+
+
 def dataset_name() -> str:
-    return ALIASES.get(env("DEMO_DATASET", "law").lower().replace("-", "").replace("_", ""), "law")
+    """Id del negocio. Alias conocidos, o cualquier data/<nombre>.md (cliente nuevo = archivo nuevo)."""
+    raw = env("DEMO_DATASET", "law").lower()
+    key = raw.replace("-", "").replace("_", "")
+    if key in ALIASES:
+        return ALIASES[key]
+    if env("FAQ_PATH") or (data_dir() / f"{raw}.md").exists():
+        return re.sub(r"[^a-z0-9]", "", raw)[:20] or "custom"
+    return "law"
 
 
 def faq_path() -> Path:
     raw = env("FAQ_PATH")
-    return Path(raw) if raw else BASE_DIR / "data" / DATASET_FILES[dataset_name()]
+    if raw:
+        return Path(raw)
+    name = dataset_name()
+    if name in DATASET_FILES:
+        return data_dir() / DATASET_FILES[name]
+    return data_dir() / f"{env('DEMO_DATASET').lower()}.md"
 
 
 def default_locale() -> str:

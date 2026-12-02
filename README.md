@@ -101,3 +101,13 @@ Railway, Render or Fly.io on a free/hobby plan: one web service plus Postgres (w
 ## Reference pricing
 
 USD 800–1,800 per project depending on scope (CLP 950 = USD 1, referential); optional retainer USD 100–250/month. The client pays LLM, hosting and any future telephony/calendar subscriptions. The bot does **not** give legal advice or final repair quotes; for a law firm, have the firm’s own attorney approve the FAQ and disclaimers.
+
+## New client (content only)
+
+The engine stays untouched. For a new business:
+
+1. Copy `data/_template_client.md` to `data/mybusiness.md` and replace the name, hours, FAQs, booking options and bilingual texts.
+2. In the same file, set `Profile` (`professional` for consults, `service` for field visits), `Advice_phrases` (what the bot must never answer), `Out_of_scope`, and the landing copy (`Headline_*`, `Sub_*`, `Bullets_*`).
+3. Run with `DEMO_DATASET=mybusiness` (or `FAQ_PATH=/path/file.md`).
+
+`tests/test_new_client.py` checks that a new file works without editing `app/`.
